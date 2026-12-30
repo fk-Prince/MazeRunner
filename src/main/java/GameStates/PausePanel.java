@@ -32,6 +32,8 @@ public class PausePanel {
             drawPauseMenus(g2d, 4, 10, "EXIT");
         } else if (pauseChoice == 2) {
             drawSoundSettingPause(g2d);
+        } else if (pauseChoice == 3) {
+            game.control.draw(g2d);
         }
     }
 
@@ -71,8 +73,18 @@ public class PausePanel {
 
 
         g2d.setColor(soundSettingPauseButton == 2 ? new Color(221, 178, 178) : Color.WHITE);
-        g2d.drawString("BACK", (game.WIDTH - fmS.stringWidth("BACK")) / 2, game.size * 9);
+        g2d.drawString("CONTROLS", (game.WIDTH - fmS.stringWidth("CONTROLS")) / 2, game.size * 8);
         if (soundSettingPauseButton == 2) {
+            g2d.drawString("<", (game.WIDTH - fmS.stringWidth("CONTROLS")) / 2 + fmS.stringWidth("CONTROLS") + 10, game.size * 8);
+            g2d.setStroke(new BasicStroke(3));
+            g2d.drawLine((game.WIDTH - fmS.stringWidth("CONTROLS")) / 2, game.size * 8 + 10,
+                    (game.WIDTH - fmS.stringWidth("CONTROLS")) / 2 + fmS.stringWidth("CONTROLS") - 10, game.size * 8 + 10);
+        }
+
+
+        g2d.setColor(soundSettingPauseButton == 3 ? new Color(221, 178, 178) : Color.WHITE);
+        g2d.drawString("BACK", (game.WIDTH - fmS.stringWidth("BACK")) / 2, game.size * 9);
+        if (soundSettingPauseButton == 3) {
             g2d.drawString("<", (game.WIDTH - fmS.stringWidth("BACK")) / 2 + fmS.stringWidth("BACK") + 10, game.size * 9);
             g2d.setStroke(new BasicStroke(3));
             g2d.drawLine((game.WIDTH - fmS.stringWidth("BACK")) / 2, game.size * 9 + 10,

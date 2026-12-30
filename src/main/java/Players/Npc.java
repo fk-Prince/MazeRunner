@@ -7,9 +7,10 @@ import java.awt.*;
 import java.awt.image.*;
 
 public class Npc {
-    private BufferedImage npcRight, npcLeft, npcUp, npcDown, npcImage;
+    private static BufferedImage npcRight, npcLeft, npcUp, npcDown;
+    private BufferedImage npcImage;
     private final Game game;
-    public Rectangle npcRect;
+    public Rectangle npcRect, npcHitRect;
 
     public int npcX;
     public int npcY;
@@ -23,8 +24,12 @@ public class Npc {
         this.npcX = x;
         this.npcY = y;
         this.isRight = right;
-        npcRect = new Rectangle(npcX, npcY, game.characterSize, game.characterSize);
-        loadImage();
+        npcRect = new Rectangle();
+        npcHitRect = new Rectangle();
+        updateRect();
+        if (npcDown == null) {
+            loadImage();
+        }
     }
 
     private void loadImage() {
@@ -49,43 +54,47 @@ public class Npc {
     private void npcCollisionY(Graphics2D g2d) {
         int oldY = npcY;
 
-        if (counter >= 1000) {
-            npcY += bottomDirection ? 5 : -5;
-            counter = 0;
+        if (counter >= 4) {
+            npcY += bottomDirection ? 1 : -1;
+            counter -= 4;
         }
-        counter++;
+        counter += 3;
 
 
-        if (!game.npcCollision.collision(npcX, npcY)) {
-            g2d.drawImage(npcImage, npcX, npcY, game.characterSize, game.characterSize, null);
-        } else {
+        if (game.npcCollision.collision(npcX, npcY)) {
             bottomDirection = !bottomDirection;
             npcY = oldY;
         }
-        npcRect.setRect(npcX, npcY, game.characterSize, game.characterSize);
+        updateRect();
         npcImage = bottomDirection ? npcDown : npcUp;
+        g2d.drawImage(npcImage, npcX, npcY, game.characterSize, game.characterSize, null);
         walking();
     }
 
     public void npcCollisionX(Graphics2D g2d) {
         int oldX = npcX;
 
-        if (counter >= 1000) {
-            npcX += rightDirection ? 5 : -5;
-            counter = 0;
+        if (counter >= 4) {
+            npcX += rightDirection ? 1 : -1;
+            counter -= 4;
         }
-        counter++;
+        counter += 3;
 
 
-        if (!game.npcCollision.collision(npcX, npcY)) {
-            g2d.drawImage(npcImage, npcX, npcY, game.characterSize, game.characterSize, null);
-        } else {
+        if (game.npcCollision.collision(npcX, npcY)) {
             rightDirection = !rightDirection;
             npcX = oldX;
         }
-        npcRect.setRect(npcX, npcY, game.characterSize, game.characterSize);
+        updateRect();
         npcImage = rightDirection ? npcRight : npcLeft;
+        g2d.drawImage(npcImage, npcX, npcY, game.characterSize, game.characterSize, null);
         walking();
+    }
+
+    private void updateRect() {
+        int side = game.characterSize / 8;
+        npcRect.setRect(npcX, npcY, game.characterSize, game.characterSize);
+        npcHitRect.setRect(npcX + side, npcY, game.characterSize - side * 2, game.characterSize);
     }
 
     public void walking() {
@@ -98,18 +107,18 @@ public class Npc {
 
     public void fogX() {
         int oldX = npcX;
-        if (counter >= 1000) {
-            npcX += rightDirection ? 5 : -5;
-            counter = 0;
+        if (counter >= 4) {
+            npcX += rightDirection ? 1 : -1;
+            counter -= 4;
         }
-        counter++;
-        npcRect = new Rectangle(npcX, npcY, game.characterSize, game.characterSize);
+        counter += 3;
 
         if (game.npcCollision.collision(npcX, npcY)) {
             rightDirection = !rightDirection;
             npcX = oldX;
-            counter = 1000;
+            counter = 4;
         }
+        updateRect();
 
         npcImage = rightDirection ? npcRight : npcLeft;
         walking();
@@ -117,18 +126,18 @@ public class Npc {
 
     public void fogY() {
         int oldY = npcY;
-        if (counter >= 1000) {
-            npcY += bottomDirection ? 5 : -5;
-            counter = 0;
+        if (counter >= 4) {
+            npcY += bottomDirection ? 1 : -1;
+            counter -= 4;
         }
-        counter++;
-        npcRect = new Rectangle(npcX, npcY, game.characterSize, game.characterSize);
+        counter += 3;
 
         if (game.npcCollision.collision(npcX, npcY)) {
             bottomDirection = !bottomDirection;
             npcY = oldY;
-            counter = 1000;
+            counter = 4;
         }
+        updateRect();
 
 
         npcImage = bottomDirection ? npcDown : npcUp;

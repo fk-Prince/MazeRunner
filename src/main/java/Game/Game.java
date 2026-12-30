@@ -1,10 +1,13 @@
 package Game;
 
+import Adventure.Adventure;
 import CollisionChecker.NpcCollision;
 import CollisionChecker.PlayerCollision;
+import GameStates.ControlPanel;
 import GameStates.DeadPanel;
 import GameStates.MenuPanel;
 import GameStates.PausePanel;
+import KeyHandler.Controls;
 import KeyHandler.Key;
 import MapManager.*;
 import MyFont.*;
@@ -32,7 +35,7 @@ public class Game extends JPanel implements Runnable {
     public int walking = 0;
     public int playerX = 3;
     public int playerY = 0;
-    public final int playerMovement = screenSize.getWidth() == 1920 ? 6 : 4;
+    public final int playerMovement = screenSize.getWidth() == 1920 ? 3 : 2;
     public final int characterSize = (int) ((size * 0.8) - 5);
     public BufferedImage playerImage;
 
@@ -46,6 +49,8 @@ public class Game extends JPanel implements Runnable {
     public MapManager map;
     public Music music;
     public DrawText text;
+    public Controls controls;
+    public Adventure adventure;
 
 
     //GAME STATES
@@ -55,6 +60,8 @@ public class Game extends JPanel implements Runnable {
     public PausePanel pause;
     public boolean deadState = false;
     public DeadPanel dead;
+    public ControlPanel control;
+    public boolean adventureState = false;
     public boolean mapId = false;
     public boolean difficultCompleted = false;
     public boolean gameBeat = false;
@@ -74,11 +81,16 @@ public class Game extends JPanel implements Runnable {
         pause = new PausePanel(this);
         text = new DrawText(this);
         playerImage = player.playerDown1;
+        controls = new Controls();
+        control = new ControlPanel(this);
+        adventure = new Adventure(this);
+        menu.enter();
 
         addKeyListener(key);
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
         setBackground(Color.BLACK);
         setFocusable(true);
+        setFocusTraversalKeysEnabled(false);
     }
 
     public void restart() {
@@ -104,18 +116,34 @@ public class Game extends JPanel implements Runnable {
         while (thread != null) {
             long currentTime = System.nanoTime();
             delta += (currentTime - lastTime) / draw;
-            lastTime = System.nanoTime();
+            lastTime = currentTime;
 
             if (delta >= 1) {
-                update();
+                synchronized (map) {
+                    update();
+                }
                 repaint();
                 delta--;
             }
 
+            try {
+                Thread.sleep(1);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
         }
     }
 
     private void update() {
+        if (menuState || pauseState || deadState || difficultCompleted || gameBeat) {
+            return;
+        }
+
+        if (adventureState) {
+            adventure.update();
+            return;
+        }
+
         int X = playerX;
         int Y = playerY;
         try {
@@ -161,29 +189,31 @@ public class Game extends JPanel implements Runnable {
         }
 
         if (key.up) {
-            playerImage = walking < 5 ? player.playerUp1 : player.playerUp2;
+            playerImage = walking < 10 ? player.playerUp1 : player.playerUp2;
             Y -= playerMovement;
         } else if (key.down) {
-            playerImage = walking < 5 ? player.playerDown1 : player.playerDown2;
+            playerImage = walking < 10 ? player.playerDown1 : player.playerDown2;
             Y += playerMovement;
         } else if (key.left) {
-            playerImage = walking < 5 ? player.playerLeft1 : player.playerLeft2;
+            playerImage = walking < 10 ? player.playerLeft1 : player.playerLeft2;
             X -= playerMovement;
         } else if (key.right) {
-            playerImage = walking < 5 ? player.playerRight1 : player.playerRight2;
+            playerImage = walking < 10 ? player.playerRight1 : player.playerRight2;
             X += playerMovement;
         }
 
-        if (walking < 10) {
+        if (walking < 20) {
             walking++;
         } else {
             walking = 0;
         }
 
-        if (!playerCollision.playerCollision(X, Y)) {
-            playerX = X;
-            playerY = Y;
+        while ((X != playerX || Y != playerY) && playerCollision.playerCollision(X, Y)) {
+            X -= Integer.compare(X, playerX);
+            Y -= Integer.compare(Y, playerY);
         }
+        playerX = X;
+        playerY = Y;
 
     }
 
@@ -204,6 +234,8 @@ public class Game extends JPanel implements Runnable {
             pause.draw(g2d);
         } else if (menuState) {
             menu.draw(g2d);
+        } else if (adventureState) {
+            adventure.draw(g2d);
         } else if (deadState) {
             dead.draw(g2d);
         } else {

@@ -39,13 +39,27 @@ public class Key implements KeyListener {
             keyMenu(e);
         } else if (game.deadState) {
             keyDead(e);
+        } else if (game.adventureState) {
+            game.adventure.keyPressed(e);
+            if (game.pauseState || game.menuState) clear();
+            if (game.menuState) game.menu.enter();
         } else {
-            if (e.getKeyCode() == KeyEvent.VK_ESCAPE) game.pauseState = true;
+            if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
+                game.pauseState = true;
+                clear();
+            }
             if (e.getKeyCode() == KeyEvent.VK_UP) up = true;
             if (e.getKeyCode() == KeyEvent.VK_DOWN) down = true;
             if (e.getKeyCode() == KeyEvent.VK_LEFT) left = true;
             if (e.getKeyCode() == KeyEvent.VK_RIGHT) right = true;
         }
+    }
+
+    public void clear() {
+        up = false;
+        down = false;
+        left = false;
+        right = false;
     }
 
     private void keyComplete(KeyEvent e) {
@@ -115,6 +129,11 @@ public class Key implements KeyListener {
 
 
     private void keyPause(KeyEvent e) {
+        if (game.pause.pauseChoice == 3) {
+            keyControl(e);
+            return;
+        }
+
         if (game.pause.pauseChoice == 2) {
             if (game.pause.soundSettingPauseButton == 1) {
                 if (e.getKeyCode() == KeyEvent.VK_LEFT) {
@@ -127,17 +146,28 @@ public class Key implements KeyListener {
 
             }
             if (e.getKeyCode() == KeyEvent.VK_DOWN) {
-                game.pause.soundSettingPauseButton = game.pause.soundSettingPauseButton == 2 ? 1 : game.pause.soundSettingPauseButton + 1;
+                game.pause.soundSettingPauseButton = game.pause.soundSettingPauseButton == 3 ? 1 : game.pause.soundSettingPauseButton + 1;
             } else if (e.getKeyCode() == KeyEvent.VK_UP) {
-                game.pause.soundSettingPauseButton = game.pause.soundSettingPauseButton == 1 ? 2 : game.pause.soundSettingPauseButton - 1;
+                game.pause.soundSettingPauseButton = game.pause.soundSettingPauseButton == 1 ? 3 : game.pause.soundSettingPauseButton - 1;
             } else if (e.getKeyCode() == KeyEvent.VK_ENTER) {
                 if (game.pause.soundSettingPauseButton == 2) {
-                    game.pause.pauseChoice = 1;
+                    game.pause.pauseChoice = 3;
                 }
+                if (game.pause.soundSettingPauseButton == 3) {
+                    game.pause.pauseChoice = 1;
+                    game.pause.soundSettingPauseButton = 1;
+                }
+            } else if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
+                game.pause.pauseChoice = 1;
+                game.pause.soundSettingPauseButton = 1;
             }
             return;
         }
 
+        if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
+            game.pause.resumeButton = 1;
+            game.pauseState = false;
+        }
         if (e.getKeyCode() == KeyEvent.VK_UP)
             game.pause.resumeButton = game.pause.resumeButton == 1 ? 4 : game.pause.resumeButton - 1;
         if (e.getKeyCode() == KeyEvent.VK_DOWN)
@@ -146,7 +176,11 @@ public class Key implements KeyListener {
             if (game.pause.resumeButton == 1) {
                 game.pauseState = false;
             }
-            if (game.pause.resumeButton == 2) {
+            if (game.pause.resumeButton == 2 && game.adventureState) {
+                game.adventure.toMenu();
+                game.pauseState = false;
+                game.menu.enter();
+            } else if (game.pause.resumeButton == 2) {
                 game.music.stopGameMusic();
                 game.music.startMenuMusic();
                 game.menu.choice = 1;
@@ -172,40 +206,29 @@ public class Key implements KeyListener {
             if (e.getKeyCode() == KeyEvent.VK_DOWN)
                 game.menu.difficultyButton = game.menu.difficultyButton == 4 ? 1 : game.menu.difficultyButton + 1;
             if (e.getKeyCode() == KeyEvent.VK_ENTER) {
-                game.music.stopMenuMusic();
-                game.music.startGameMusic();
-                if (game.menu.difficultyButton == 1) {
-                    game.map.mapDiffuculty = 1;
-                    game.menuState = false;
-                }
-                if (game.menu.difficultyButton == 2) {
-                    game.map.mapDiffuculty = 2;
-                    game.menuState = false;
-                }
-                if (game.menu.difficultyButton == 3) {
-                    game.map.mapDiffuculty = 3;
-                    game.menuState = false;
-                }
-                if (game.menu.difficultyButton == 4) {
-                    game.menu.choice = 1;
+                if (game.menu.difficultyButton < 4) {
+                    game.adventure.newGame(game.menu.difficultyButton);
                 }
 
                 game.menu.choice = 1;
-                game.map.stage = 1;
                 game.menu.diffultyMenu = false;
-                game.mapId = true;
-                game.map.loadTile();
                 game.menu.difficultyButton = 1;
             }
             return;
         }
 
 
+        if (game.menu.choice == 5) {
+            keyControl(e);
+            return;
+        }
+
+
         if (game.menu.settingMenu) {
             if (e.getKeyCode() == KeyEvent.VK_UP)
-                game.menu.soundButton = game.menu.soundButton == 1 ? 2 : game.menu.soundButton - 1;
+                game.menu.soundButton = game.menu.soundButton == 1 ? 3 : game.menu.soundButton - 1;
             if (e.getKeyCode() == KeyEvent.VK_DOWN)
-                game.menu.soundButton = game.menu.soundButton == 2 ? 1 : game.menu.soundButton + 1;
+                game.menu.soundButton = game.menu.soundButton == 3 ? 1 : game.menu.soundButton + 1;
             if (game.menu.soundButton == 1) {
                 if (e.getKeyCode() == KeyEvent.VK_LEFT) {
                     game.menu.volume = game.menu.volume > 2 ? game.menu.volume - 1.1f : 0;
@@ -217,33 +240,91 @@ public class Key implements KeyListener {
             }
             if (e.getKeyCode() == KeyEvent.VK_ENTER) {
                 if (game.menu.soundButton == 2) {
+                    game.menu.choice = 5;
+                }
+                if (game.menu.soundButton == 3) {
                     game.menu.settingMenu = false;
                     game.menu.choice = 1;
+                    game.menu.soundButton = 1;
                 }
-                game.menu.soundButton = 1;
+            }
+            return;
+        }
+
+
+        if (game.menu.creditMenu) {
+            if (e.getKeyCode() == KeyEvent.VK_ENTER) {
+                game.menu.creditMenu = false;
+                game.menu.choice = 1;
             }
             return;
         }
 
 
         if (e.getKeyCode() == KeyEvent.VK_UP)
-            game.menu.menuActiveButton = game.menu.menuActiveButton == 1 ? 3 : game.menu.menuActiveButton - 1;
+            game.menu.menuActiveButton = game.menu.menuActiveButton <= (game.adventure.hasSave ? 1 : 2) ? 5 : game.menu.menuActiveButton - 1;
         if (e.getKeyCode() == KeyEvent.VK_DOWN)
-            game.menu.menuActiveButton = game.menu.menuActiveButton == 3 ? 1 : game.menu.menuActiveButton + 1;
+            game.menu.menuActiveButton = game.menu.menuActiveButton == 5 ? (game.adventure.hasSave ? 1 : 2) : game.menu.menuActiveButton + 1;
         if (e.getKeyCode() == KeyEvent.VK_ENTER) {
-            if (game.menu.menuActiveButton == 1) {
+            if (game.menu.menuActiveButton == 1 && game.adventure.hasSave) {
+                game.adventure.continueGame();
+            }
+            if (game.menu.menuActiveButton == 2) {
                 game.menu.choice = 2;
                 game.menu.diffultyMenu = true;
             }
-            if (game.menu.menuActiveButton == 2) {
+            if (game.menu.menuActiveButton == 3) {
                 game.menu.choice = 3;
                 game.menu.settingMenu = true;
             }
-            if (game.menu.menuActiveButton == 3) {
+            if (game.menu.menuActiveButton == 4) {
+                game.menu.choice = 4;
+                game.menu.creditMenu = true;
+            }
+            if (game.menu.menuActiveButton == 5) {
                 System.exit(0);
             }
-            game.menu.menuActiveButton = 1;
+            game.menu.menuActiveButton = game.adventure.hasSave ? 1 : 2;
         }
 
+    }
+
+    private void keyControl(KeyEvent e) {
+        if (game.control.waiting) {
+            if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
+                game.control.waiting = false;
+                game.control.message = "";
+            } else if (game.controls.assign(game.control.controlButton - 1, e.getKeyCode())) {
+                game.controls.save();
+                game.control.waiting = false;
+                game.control.message = "";
+            } else {
+                game.control.message = "THIS KEY CANNOT BE USED";
+            }
+            return;
+        }
+
+        if (e.getKeyCode() == KeyEvent.VK_UP)
+            game.control.controlButton = game.control.controlButton == 1 ? 13 : game.control.controlButton - 1;
+        if (e.getKeyCode() == KeyEvent.VK_DOWN)
+            game.control.controlButton = game.control.controlButton == 13 ? 1 : game.control.controlButton + 1;
+        if (e.getKeyCode() == KeyEvent.VK_ENTER && game.control.controlButton <= 11) {
+            game.control.waiting = true;
+        }
+        if (e.getKeyCode() == KeyEvent.VK_ENTER && game.control.controlButton == 12) {
+            game.controls.reset();
+            game.controls.save();
+            game.control.message = "KEYS ARE BACK TO DEFAULT";
+            return;
+        }
+        if (e.getKeyCode() == KeyEvent.VK_ESCAPE || e.getKeyCode() == KeyEvent.VK_ENTER && game.control.controlButton == 13) {
+            game.control.controlButton = 1;
+            if (game.pauseState) {
+                game.pause.pauseChoice = 2;
+            } else {
+                game.menu.choice = 3;
+            }
+        }
+        game.control.message = "";
     }
 }

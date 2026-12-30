@@ -14,9 +14,9 @@ public class BatNpc {
     private final Random random;
     private final Timer timer;
 
-    public Rectangle batRect;
-    private BufferedImage bat1;
-    private BufferedImage bat2;
+    public Rectangle batRect, batHitRect;
+    private static BufferedImage bat1;
+    private static BufferedImage bat2;
 
     private int npcDirection;
     private int counter = 0;
@@ -32,8 +32,12 @@ public class BatNpc {
         timer.start();
         timer.setDelay(0);
         timer.setRepeats(false);
-        batRect = new Rectangle(batX, batY, game.characterSize - 20, game.characterSize - 20);
-        loadImage();
+        batRect = new Rectangle();
+        batHitRect = new Rectangle();
+        updateRect();
+        if (bat2 == null) {
+            loadImage();
+        }
     }
 
     private void loadImage() {
@@ -50,30 +54,29 @@ public class BatNpc {
         int x = batX;
         int y = batY;
 
-        if (counter >= 1000) {
+        if (counter >= 4) {
             if (!timer.isRunning()) {
                 timer.start();
             }
 
             switch (npcDirection) {
-                case 0 -> batY -= 5;
-                case 1 -> batY += 5;
-                case 2 -> batX -= 5;
-                case 3 -> batX += 5;
+                case 0 -> batY -= 1;
+                case 1 -> batY += 1;
+                case 2 -> batX -= 1;
+                case 3 -> batX += 1;
             }
-            counter = 0;
+            counter -= 4;
         }
-        BufferedImage batImage = walkingCount < 1000 ? bat1 : bat2;
-        counter++;
-        if (!col(batX, batY)) {
-            g2d.drawImage(batImage, batX, batY, game.characterSize, game.characterSize, null);
-        } else {
+        BufferedImage batImage = walkingCount < 7 ? bat1 : bat2;
+        counter += 3;
+        if (col(batX, batY)) {
             npcDirection = random.nextInt(4);
             counter = 0;
             batY = y;
             batX = x;
         }
-        batRect.setRect(batX, batY, game.characterSize - 30, game.characterSize - 30);
+        g2d.drawImage(batImage, batX, batY, game.characterSize, game.characterSize, null);
+        updateRect();
         walking();
     }
 
@@ -86,32 +89,39 @@ public class BatNpc {
         int x = batX;
         int y = batY;
 
-        if (counter >= 1000) {
+        if (counter >= 4) {
             if (!timer.isRunning()) {
                 timer.start();
             }
 
             switch (npcDirection) {
-                case 0 -> batY -= 5;
-                case 1 -> batY += 5;
-                case 2 -> batX -= 5;
-                case 3 -> batX += 5;
+                case 0 -> batY -= 1;
+                case 1 -> batY += 1;
+                case 2 -> batX -= 1;
+                case 3 -> batX += 1;
             }
-            counter = 0;
+            counter -= 4;
         }
 
-        counter++;
+        counter += 3;
         if (col(batX, batY)) {
             npcDirection = random.nextInt(4);
             counter = 0;
             batY = y;
             batX = x;
         }
+        updateRect();
         walking();
     }
 
+    private void updateRect() {
+        batRect.setRect(batX, batY, game.characterSize, game.characterSize);
+        batHitRect.setRect(batX + game.characterSize * 2 / 16, batY + game.characterSize * 5 / 16,
+                game.characterSize * 13 / 16, game.characterSize * 7 / 16);
+    }
+
     public void walking() {
-        if (walkingCount < 2000) {
+        if (walkingCount < 13) {
             walkingCount++;
         } else {
             walkingCount = 0;

@@ -6,8 +6,9 @@ import Players.Npc;
 
 import javax.imageio.ImageIO;
 import java.awt.*;
-import java.awt.geom.Rectangle2D;
+import java.awt.geom.*;
 import java.io.*;
+import java.util.ArrayList;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 public class MapManager {
@@ -21,8 +22,6 @@ public class MapManager {
     public final CopyOnWriteArrayList<Rectangle> obstacles;
     private final CopyOnWriteArrayList<Npc> npc;
     private final CopyOnWriteArrayList<BatNpc> batNpc;
-    private final CopyOnWriteArrayList<Rectangle> npcR;
-    private final CopyOnWriteArrayList<Rectangle> batR;
     public final CopyOnWriteArrayList<Rectangle> endTileRect;
 
 
@@ -31,8 +30,6 @@ public class MapManager {
         endTileRect = new CopyOnWriteArrayList<>();
         npc = new CopyOnWriteArrayList<>();
         batNpc = new CopyOnWriteArrayList<>();
-        npcR = new CopyOnWriteArrayList<>();
-        batR = new CopyOnWriteArrayList<>();
         map = new int[game.maxColumn][game.maxRow];
         tile = new MapTile[10];
         obstacles = new CopyOnWriteArrayList<>();
@@ -40,12 +37,10 @@ public class MapManager {
         loadTile();
     }
 
-    public void loadTile() {
+    public synchronized void loadTile() {
 
         try {
-            if (obstacles != null) {
-                obstacles.clear();
-            }
+            game.restart();
             if (npc != null) {
                 npc.clear();
             }
@@ -113,7 +108,7 @@ public class MapManager {
                     batNpc.add(new BatNpc(game, game.size * 19, game.size * 2 + 10));
                     batNpc.add(new BatNpc(game, game.size * 10, game.size * 5 + 10));
                     batNpc.add(new BatNpc(game, game.size * 2, game.size * 10 + 10));
-                    batNpc.add(new BatNpc(game, game.size * 16, game.size * 13 + 10));
+                    batNpc.add(new BatNpc(game, game.size * 16, game.size * 12 + 10));
                 }
                 if (stage == 2) {
                     game.playerY = game.size * 10;
@@ -121,14 +116,13 @@ public class MapManager {
                     npc.add(new Npc(game, 5, game.size * 12 + 10, true));
                     npc.add(new Npc(game, game.size * 8, game.size * 8 + 10, true));
                     npc.add(new Npc(game, game.size * 12, game.size * 5 + 10, true));
-                    npc.add(new Npc(game, game.size * 19 + 5, game.size * 8 + 10, false));
                     npc.add(new Npc(game, game.size * 16, game.size * 11 + 10, true));
                     npc.add(new Npc(game, game.size * 20, game.size * 3 + 10, true));
                     npc.add(new Npc(game, game.size * 20, game.size * 9 + 10, false));
                     batNpc.add(new BatNpc(game, game.size * 5, game.size * 3 + 10));
                     batNpc.add(new BatNpc(game, game.size * 15, game.size * 10 + 10));
                     batNpc.add(new BatNpc(game, game.size * 9, game.size * 9 + 10));
-                    batNpc.add(new BatNpc(game, game.size * 16, game.size * 13 + 10));
+                    batNpc.add(new BatNpc(game, game.size * 16, game.size * 12 + 10));
                     batNpc.add(new BatNpc(game, game.size * 16, game.size * 3 + 10));
                 }
                 if (stage == 3) {
@@ -146,7 +140,7 @@ public class MapManager {
                     batNpc.add(new BatNpc(game, game.size * 5, game.size * 3 + 10));
                     batNpc.add(new BatNpc(game, game.size * 15, game.size * 10 + 10));
                     batNpc.add(new BatNpc(game, game.size * 9, game.size * 9 + 10));
-                    batNpc.add(new BatNpc(game, game.size * 16, game.size * 13 + 10));
+                    batNpc.add(new BatNpc(game, game.size * 16, game.size * 12 + 10));
                     batNpc.add(new BatNpc(game, game.size * 16, game.size * 3 + 10));
                 }
                 if (stage == 4) {
@@ -169,7 +163,6 @@ public class MapManager {
                     game.playerY = game.size * 8 + 10;
                     npc.add(new Npc(game, game.size * 3, game.size * 8 + 10, true));
                     npc.add(new Npc(game, game.size * 8, game.size * 10 + 10, true));
-                    npc.add(new Npc(game, game.size * 4, game.size * 7 + 10, true));
                     npc.add(new Npc(game, game.size * 3, 10, true));
                     npc.add(new Npc(game, game.size * 3, game.size * 6 + 10, true));
                     npc.add(new Npc(game, game.size * 12, game.size * 9 + 10, true));
@@ -196,6 +189,23 @@ public class MapManager {
 
             }
             br.close();
+
+            ArrayList<Rectangle> newObstacles = new ArrayList<>();
+            ArrayList<Rectangle> newEndTileRect = new ArrayList<>();
+            for (row = 0; row < game.maxRow; row++) {
+                for (int col = 0; col < game.maxColumn; col++) {
+                    if (map[col][row] == 1) {
+                        newObstacles.add(new Rectangle(col * game.size, row * game.size, game.size, game.size));
+                    }
+                    if (map[col][row] == 4) {
+                        newEndTileRect.add(new Rectangle(col * game.size, row * game.size, game.size, game.size));
+                    }
+                }
+            }
+            obstacles.clear();
+            obstacles.addAll(newObstacles);
+            endTileRect.clear();
+            endTileRect.addAll(newEndTileRect);
         } catch (Exception e) {
 
         }
@@ -218,74 +228,23 @@ public class MapManager {
     }
 
 
-    public void drawMap(Graphics2D g2d) {
-        if (obstacles.size() >= game.maxColumn * game.maxColumn) {
-            obstacles.clear();
-            npcR.clear();
-            batR.clear();
-            endTileRect.clear();
-        }
-
+    public synchronized void drawMap(Graphics2D g2d) {
         int row = 0;
         int col = 0;
         int x = 0;
         int y = 0;
+        Rectangle2D playerRectangle = new Rectangle2D.Double(
+                game.playerX - 150, game.playerY - 150,
+                150 * 2 + game.characterSize, 150 * 2 + game.characterSize
+        );
 
         while (col < game.maxColumn && row < game.maxRow) {
             int b = map[col][row];
             Rectangle tileRect = new Rectangle(x, y, game.size, game.size);
-            Rectangle2D playerRectangle = new Rectangle2D.Double(
-                    game.playerX - 100, game.playerY - 100,
-                    100 * 2 + game.characterSize, 100 * 2 + game.characterSize
-            );
-
-            if (map[col][row] == 4) {
-                endTileRect.add(new Rectangle(col * game.size, row * game.size, game.size, game.size));
-            }
-
-            if (b == 1) {
-                obstacles.add(tileRect);
-            }
 
             if (playerRectangle.intersects(tileRect)) {
                 g2d.drawImage(tile[b].image, x, y, game.size, game.size, null);
             }
-
-            for (Npc npc : this.npc) {
-                if (playerRectangle.intersects(npc.npcRect)) {
-                    npc.drawNpc(g2d);
-                    npcR.add(npc.npcRect);
-                } else {
-                    if (npc.isRight) {
-                        npc.fogX();
-                    } else {
-                        npc.fogY();
-                    }
-                }
-                Rectangle playerRectSolid = new Rectangle(game.playerX, game.playerY, game.characterSize, game.characterSize);
-                if (playerRectSolid.intersects(npc.npcRect)) {
-                    game.deadState = true;
-                    game.music.stopGameMusic();
-                    game.music.startGameOverMusic();
-                }
-            }
-
-            for (BatNpc batNpc : this.batNpc) {
-                if (playerRectangle.intersects(batNpc.batRect)) {
-                    batNpc.drawBat(g2d);
-                    batR.add(batNpc.batRect);
-                } else {
-                    batNpc.batFog();
-                }
-                Rectangle playerRectSolid = new Rectangle(game.playerX, game.playerY, game.characterSize, game.characterSize);
-                if (playerRectSolid.intersects(batNpc.batRect)) {
-                    game.music.stopGameMusic();
-                    game.music.startGameOverMusic();
-                    game.deadState = true;
-
-                }
-            }
-
 
             col++;
             x += game.size;
@@ -296,6 +255,53 @@ public class MapManager {
                 y += game.size;
             }
         }
+
+        for (Npc npc : this.npc) {
+            if (playerRectangle.intersects(npc.npcRect)) {
+                npc.drawNpc(g2d);
+            } else {
+                if (npc.isRight) {
+                    npc.fogX();
+                } else {
+                    npc.fogY();
+                }
+            }
+            if (game.playerCollision.playerCollisionNpc(npc.npcHitRect)) {
+                game.deadState = true;
+                game.music.stopGameMusic();
+                game.music.startGameOverMusic();
+            }
+        }
+
+        for (BatNpc batNpc : this.batNpc) {
+            if (playerRectangle.intersects(batNpc.batRect)) {
+                batNpc.drawBat(g2d);
+            } else {
+                batNpc.batFog();
+            }
+            if (game.playerCollision.playerCollisionNpc(batNpc.batHitRect)) {
+                game.music.stopGameMusic();
+                game.music.startGameOverMusic();
+                game.deadState = true;
+
+            }
+        }
+
+        drawFog(g2d, playerRectangle);
+    }
+
+    private void drawFog(Graphics2D g2d, Rectangle2D playerRectangle) {
+        Area fog = new Area(new Rectangle2D.Double(
+                playerRectangle.getX() - game.size, playerRectangle.getY() - game.size,
+                playerRectangle.getWidth() + game.size * 2, playerRectangle.getHeight() + game.size * 2
+        ));
+        fog.subtract(new Area(new Ellipse2D.Double(
+                playerRectangle.getX(), playerRectangle.getY(),
+                playerRectangle.getWidth(), playerRectangle.getHeight()
+        )));
+        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2d.setColor(Color.BLACK);
+        g2d.fill(fog);
     }
 
 

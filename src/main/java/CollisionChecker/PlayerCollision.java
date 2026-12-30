@@ -33,6 +33,12 @@ public class PlayerCollision {
         return false;
     }
 
+    public boolean playerCollisionNpc(Rectangle npcHitRect) {
+        int side = game.characterSize / 8;
+        Rectangle playerRect = new Rectangle(game.playerX + side, game.playerY, game.characterSize - side * 2, game.characterSize);
+        return playerRect.intersects(npcHitRect);
+    }
+
     public boolean playerCollisionEndTile(int x, int y) {
         Rectangle playerRect = new Rectangle(x, y, game.characterSize, game.characterSize);
 
